@@ -1,0 +1,124 @@
+#NETCDF TEST
+
+#OPEN FILE, CREATE NEW DATASET
+try: ncfile.close()  # just to be safe, make sure dataset is not already open.
+except: pass
+ncfile = nc.Dataset('/Users/Anna/Desktop/MSMET/Thesis/new1.nc', mode='w',format='NETCDF4_CLASSIC') 
+print(ncfile)
+
+#CREATING DIMENSIONS
+#lat_dim = ncfile.createDimension('lat', 73)     # latitude axis
+#lon_dim = ncfile.createDimension('lon', 144)    # longitude axis
+lat_dim = ncfile.createDimension('lat', 490)     # latitude axis
+lon_dim = ncfile.createDimension('lon', 613)    # longitude axis
+time_dim = ncfile.createDimension('time', None) # unlimited axis (can be appended to).
+for dim in ncfile.dimensions.items():
+    print(dim)
+
+#CREATING ATTRIBUTES
+#ncfile.title='My model data'
+ncfile.title='WRF_out_test'
+print(ncfile.title)
+
+#ncfile.subtitle="My model data subtitle"
+ncfile.subtitle="u25"
+print(ncfile.subtitle)
+print(ncfile)
+
+#CREATING VARIABLES
+# Define two variables with the same names as dimensions,
+# a conventional way to define "coordinate variables".
+lat = ncfile.createVariable('lat', np.float32, ('lat',))
+lat.units = 'degrees_north'
+lat.long_name = 'latitude'
+lon = ncfile.createVariable('lon', np.float32, ('lon',))
+lon.units = 'degrees_east'
+lon.long_name = 'longitude'
+time = ncfile.createVariable('time', np.float64, ('time',))
+time.units = 'hours since 1800-01-01'
+time.long_name = 'time'
+# Define a 3D variable to hold the data
+#temp = ncfile.createVariable('temp',np.float64,('time','lat','lon')) # note: unlimited dimension is leftmost
+#temp.units = 'K' # degrees Kelvin
+#temp.standard_name = 'air_temperature' # this is a CF standard name
+#print(temp)
+u_current = ncfile.createVariable('u_current',np.float64,('time','lat','lon')) # note: unlimited dimension is leftmost
+u_current.units = 'm/s' # degrees Kelvin
+u_current.standard_name = 'east-west current component' # this is a CF standard name
+print(u_current)
+u_current[:,:] =  u25_WRF
+print('\nu_currents:', u25_WRF[:,:])
+#PREDEFINED VARIABLES
+#print("-- Some pre-defined attributes for variable temp:")
+#print("temp.dimensions:", temp.dimensions)
+#print("temp.shape:", temp.shape)
+#print("temp.dtype:", temp.dtype)
+#print("temp.ndim:", temp.ndim)
+print("\n-- Some pre-defined attributes for variable u_current:")
+print("temp.dimensions:", u_current.dimensions)
+print("temp.shape:", u_current.shape)
+print("temp.dtype:", u_current.dtype)
+print("temp.ndim:", u_current.ndim)
+
+#WRITING DATA
+#nlats = len(lat_dim); nlons = len(lon_dim); ntimes = 3
+# Write latitudes, longitudes.
+# Note: the ":" is necessary in these "write" statements
+#lat[:] = -90. + (180./nlats)*np.arange(nlats) # south pole to north pole
+#lon[:] = (180./nlats)*np.arange(nlons) # Greenwich meridian eastward
+# create a 3D array of random numbers
+#data_arr = np.random.uniform(low=280,high=330,size=(ntimes,nlats,nlons))
+# Write the data.  This writes the whole 3D netCDF variable all at once.
+#temp[:,:,:] = data_arr  # Appends data along unlimited dimension
+#print("-- Wrote data, temp.shape is now ", temp.shape)
+# read data back from variable (by slicing it), print min and max
+#print("-- Min/Max values:", temp[:,:,:].min(), temp[:,:,:].max())
+
+#nlats = len(lat_dim); nlons = len(lon_dim); ntimes = 3
+# Write latitudes, longitudes.
+# Note: the ":" is necessary in these "write" statements
+#lat[:] = -90. + (180./nlats)*np.arange(nlats) # south pole to north pole
+#lon[:] = (180./nlats)*np.arange(nlons) # Greenwich meridian eastward
+lat[:] = WRF_lat 
+lon[:]= WRF_lon
+print('\nlats:', lat[:])
+print('lons;', lon[:])
+# create a 3D array of random numbers
+#data_arr = np.random.uniform(low=280,high=330,size=(ntimes,nlats,nlons))
+# Write the data.  This writes the whole 3D netCDF variable all at once.
+#u_current[:,:,:] = data_arr  # Appends data along unlimited dimension
+#print("-- Wrote data, u_current.shape is now ", u_current.shape)
+# read data back from variable (by slicing it), print min and max
+#print("-- Min/Max values:", u_current[:,:,:].min(), u_current[:,:,:].max())
+'''
+# create a 2D array of random numbers
+#data_slice = np.random.uniform(low=280,high=330,size=(nlats,nlons))
+#temp[3,:,:] = data_slice   # Appends the 4th time slice
+print("-- Wrote more data, u_current.shape is now ", u_current.shape)
+# create a 2D array of random numbers
+data_slice = np.random.uniform(low=280,high=330,size=(nlats,nlons))
+u_current[3,:,:] = data_slice   # Appends the 4th time slice
+print("-- Wrote more data, u_current.shape is now ", u_current.shape)
+'''
+print(time)
+times_arr = time[:]
+print(type(times_arr),times_arr)  # dashes indicate masked values (where data has not yet been written)
+
+# 1st 4 days of October.
+#dates = [dt.datetime(2014,10,1,0),dt.datetime(2014,10,2,0),dt.datetime(2014,10,3,0),dt.datetime(2014,10,4,0)]
+#print(dates)
+dates = [dt.datetime(2018,3,25,0)]
+print(dates)
+times = date2num(dates, time.units)
+print(times, time.units) # numeric values
+time[:] = times
+# read time data back, convert to datetime instances, check values.
+print(time[:])
+print(time.units)
+print(num2date(time[:],time.units))
+
+#CLOSING NETCDF
+# first print the Dataset object to see what we've got
+print(ncfile)
+# close the Dataset.
+ncfile.close(); print('\nDataset is closed!')

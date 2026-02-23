@@ -1,0 +1,73 @@
+import math
+import xarray as xr
+import cartopy.crs as ccrs
+import matplotlib as mpl
+from matplotlib import pyplot as plt 
+import matplotlib.pylab as plt
+import matplotlib.path as mpath
+from matplotlib.pyplot import figure
+import numpy as np
+import cartopy.feature as cfeature
+import pyproj
+import utm
+import pandas as pd 
+import traceback 
+from pathlib import Path  
+import os  
+import numpy.ma as ma
+import netCDF4 as nc
+import glob
+import metpy.calc as mpcalc
+from metpy.units import units
+from metpy.cbook import get_test_data
+from metpy.io import metar
+from metpy.plots.declarative import (BarbPlot, ContourPlot, FilledContourPlot, MapPanel,
+                                     PanelContainer, PlotObs)
+
+ds = xr.open_dataset('/Users/Anna/Desktop/MSMET/Thesis/CCMP_Wind_Analysis_20180325_V02.0_L3.0_RSS.nc')
+
+#print(ds.keys)
+#print('\n',ds.variables)
+print('\nuwind: ', ds.uwnd.shape)
+print('vwind: ', ds.vwnd.shape)
+print('lon: ', ds.latitude.shape)
+print('lat: ', ds.longitude.shape)
+
+uwind = ds.uwnd.values
+vwind = ds.vwnd.values
+lat = ds.latitude.values
+lon = ds.longitude.values
+
+uwind = uwind[2,:,:]
+vwind = vwind[2,:,:]
+
+print(uwind.shape)
+print(vwind.shape)
+print('\n', uwind)
+print('\n', vwind)
+
+#LON = new_v[:,0]
+#LAT = new_v[:,1]
+#U = new_u[:,2]
+#V = new_v[:,2]
+
+speed = np.sqrt(( ds.uwnd.values[2,:,:]**2)+( ds.vwnd.values[2,:,:]**2))
+bounds = [3, 4, 5, 6, 7, 8, 9, 10]
+lon2D, lat2D = np.meshgrid(lon, lat)
+mapcrs = ccrs.PlateCarree()
+fig = plt.figure(figsize=(12, 10))
+ax = fig.add_subplot(111, projection=mapcrs)
+ax.set_extent([-97, -85, 22, 28.5], crs=mapcrs)
+ax.coastlines()
+cs = ax.contourf(lon, lat, speed, levels = bounds,  colors = ['tab:purple', 'tab:blue', 'tab:green', 'gold', 'tab:orange', 'tab:red', 'tab:pink'])
+PCM=ax.get_children()[2]
+gl = ax.gridlines(draw_labels=True, dms=True, x_inline=False, y_inline=False, color = 'black')
+#skip = (slice(None, None, 2), slice(None, None, 2))
+#plt.quiver(lon2D[skip], lat2D[skip], uwind[skip], vwind[skip])
+plt.quiver(lon2D, lat2D, uwind*1000, vwind*1000)
+#plt.quiver(lon2D, lat2D, uwind, vwind, width = 1, headwidth = 3, headlength = 5, headaxislength = 4.5, minshaft = 1 , minlength = 1, color='black')
+plt.colorbar(cs, ax=ax, ticks = bounds, shrink = 0.5, label = 'm/s')
+gl.top_labels = False
+gl.ylabels_right = False
+plt.title('Wind Speed (contour) & Wind Vectors')
+plt.show()
